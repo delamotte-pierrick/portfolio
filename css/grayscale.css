@@ -152,7 +152,6 @@ a:focus {
     /*background-color:blue no-repeat bottom center scroll;*/
     background-image: url(../img/background-img.jpg);
     background-repeat: no-repeat;
-    background-size: contain;
     background-position: bottom;
     -webkit-background-size: cover;
     -moz-background-size: cover;
@@ -366,10 +365,6 @@ img::selection {
 
 img::-moz-selection {
     background: transparent;
-}
-
-body {
-    webkit-tap-highlight-color: rgba(255, 255, 255, 0.2);
 }
 
 /** Personal CSS**/

@@ -1,0 +1,28 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "scripts": {
+    "lint": "npm run lint:html && npm run lint:css && npm run lint:js",
+    "lint:html": "html-validate index.html",
+    "lint:css": "stylelint \"css/**/*.css\"",
+    "lint:js": "eslint js",
+    "validate": "java -jar node_modules/vnu-jar/build/dist/vnu.jar --skip-non-html --also-check-css --errors-only index.html css",
+    "serve": "http-server . -p 8080 -s -c-1",
+    "rgaa": "pa11y-ci",
+    "lighthouse": "lhci autorun"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.16.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "html-validate": "^11.24.0",
+    "http-server": "^14.1.1",
+    "pa11y-ci": "^5.0.0",
+    "stylelint": "^18.1.0",
+    "stylelint-config-recommended": "^19.1.0",
+    "vnu-jar": "^26.11.28",
+    "wait-on": "^9.5.1"
+  },
+  "type": "module"
+}
