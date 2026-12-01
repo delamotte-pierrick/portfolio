@@ -1,0 +1,67 @@
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: HTML (html-validate)
+        run: npm run lint:html
+      - name: CSS (Stylelint)
+        if: ${{ !cancelled() }}
+        run: npm run lint:css
+      - name: JS (ESLint)
+        if: ${{ !cancelled() }}
+        run: npm run lint:js
+
+  w3c:
+    name: W3C (HTML + CSS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm run validate
+
+  rgaa:
+    name: RGAA (axe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Serveur local
+        run: |
+          npm run serve &
+          npx wait-on -t 60000 http-get://localhost:8080
+      - run: npm run rgaa
+
+  lighthouse:
+    name: Lighthouse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - run: npm run lighthouse
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          if-no-files-found: ignore
+ 
