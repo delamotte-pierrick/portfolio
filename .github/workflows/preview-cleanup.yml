@@ -1,0 +1,43 @@
+name: Preview cleanup
+
+# Supprime les déploiements Cloudflare Pages de la branche pr-N quand la PR est fermée (mergée ou non).
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  cleanup:
+    name: Suppression des previews
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: portfolio-delamotte-pierrick
+      BRANCH: pr-${{ github.event.number }}
+    steps:
+      - name: Suppression des déploiements de la branche
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/pages/projects/${PROJECT}/deployments"
+          auth=(-H "Authorization: Bearer ${CF_API_TOKEN}")
+
+          # Collecte d'abord tous les ids (la pagination bougerait si on supprimait en parcourant).
+          ids=()
+          page=1
+          while :; do
+            res=$(curl -fsS "${auth[@]}" "${api}?env=preview&per_page=25&page=${page}")
+            mapfile -t batch < <(jq -r --arg b "$BRANCH" \
+              '.result[] | select(.deployment_trigger.metadata.branch == $b) | .id' <<<"$res")
+            ids+=("${batch[@]}")
+            [ "$(jq '.result | length' <<<"$res")" -lt 25 ] && break
+            page=$((page + 1))
+          done
+
+          echo "${#ids[@]} déploiement(s) trouvé(s) pour ${BRANCH}"
+          for id in "${ids[@]}"; do
+            curl -fsS -X DELETE "${auth[@]}" "${api}/${id}?force=true" >/dev/null
+            echo "Supprimé : ${id}"
+          done

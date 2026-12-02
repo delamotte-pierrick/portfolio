@@ -9,18 +9,27 @@
     "validate": "java -jar node_modules/vnu-jar/build/dist/vnu.jar --skip-non-html --also-check-css --errors-only index.html css",
     "serve": "http-server . -p 8080 -s -c-1",
     "rgaa": "pa11y-ci",
-    "lighthouse": "lhci autorun"
+    "lighthouse": "lhci autorun",
+    "build": "npm run build:clean && npm run build:html && npm run build:css && npm run build:js && npm run build:assets",
+    "build:clean": "node -e \"const fs = require('fs'); fs.rmSync('dist', { recursive: true, force: true }); fs.mkdirSync('dist')\"",
+    "build:html": "html-minifier-terser --collapse-whitespace --remove-comments --minify-css true --minify-js true -o dist/index.html index.html",
+    "build:css": "lightningcss --minify --output-dir dist/css css/*.css",
+    "build:js": "node --input-type=module -e \"import fs from 'fs'; import { minify } from 'terser'; fs.mkdirSync('dist/js', { recursive: true }); for (const f of fs.readdirSync('js').filter((f) => f.endsWith('.js'))) fs.writeFileSync('dist/js/' + f, (await minify(fs.readFileSync('js/' + f, 'utf8'), { compress: true, mangle: true })).code);\"",
+    "build:assets": "node -e \"for (const f of ['img','ressource','CNAME','robots.txt']) require('fs').cpSync(f,'dist/'+f,{recursive:true})\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@lhci/cli": "^0.16.1",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
+    "html-minifier-terser": "^7.2.0",
     "html-validate": "^11.24.0",
     "http-server": "^14.1.1",
+    "lightningcss-cli": "^1.33.0",
     "pa11y-ci": "^5.0.0",
     "stylelint": "^18.1.0",
     "stylelint-config-recommended": "^19.1.0",
+    "terser": "^5.51.4",
     "vnu-jar": "^26.11.28",
     "wait-on": "^9.5.1"
   },

@@ -65,3 +65,36 @@ jobs:
           path: .lighthouseci/
           if-no-files-found: ignore
  
+  preview:
+    name: Preview Cloudflare
+    # Les secrets ne sont pas exposés aux PR venant d'un fork : on saute le job.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - run: npm run build
+      - name: Déploiement Cloudflare Pages (preview)
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Toujours une branche pr-N : jamais la branche de production du projet.
+          command: pages deploy dist --project-name=portfolio-delamotte-pierrick --branch=pr-${{ github.event.number }} --commit-hash=${{ github.event.pull_request.head.sha }}
+      - name: Commentaire sur la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          ALIAS_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          body="🔎 **Preview Cloudflare** : ${ALIAS_URL:-$DEPLOY_URL}
+
+          Déploiement de ce commit : ${DEPLOY_URL} (\`${SHA::7}\`)"
+          gh pr comment "$PR" --edit-last --create-if-none --body "$body"
