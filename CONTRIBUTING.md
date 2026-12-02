@@ -6,11 +6,11 @@ Ce document décrit le workflow Git du projet, la validation en local, la CI, le
 
 ### Branches
 
-| Branche | Rôle | Arrive par |
-| --- | --- | --- |
-| `master` | Code en production : les releases sont créées depuis cette branche | PR depuis `dev`, en **merge commit** |
-| `dev` | Intégration des fonctionnalités terminées | PR depuis une branche de travail, en **squash** |
-| `<type>/<issue>/<sujet>` | Travail sur une issue, créée depuis `dev` | — |
+| Branche                  | Rôle                                                               | Arrive par                                      |
+| ------------------------ | ------------------------------------------------------------------ | ----------------------------------------------- |
+| `master`                 | Code en production : les releases sont créées depuis cette branche | PR depuis `dev`, en **merge commit**            |
+| `dev`                    | Intégration des fonctionnalités terminées                          | PR depuis une branche de travail, en **squash** |
+| `<type>/<issue>/<sujet>` | Travail sur une issue, créée depuis `dev`                          | —                                               |
 
 Aucune de ces deux branches n'accepte de push direct, de force push ou de suppression (voir [Rulesets](#rulesets)).
 
@@ -20,7 +20,7 @@ Une branche de travail est nommée d'après l'issue qu'elle traite : `<type>/<nu
 
 Le titre de la PR devient le message du commit squashé sur `dev`. Il suit le format :
 
-```
+```text
 <type>(#<issue>) - <description>
 ```
 
@@ -43,8 +43,9 @@ Les commandes ci-dessous reproduisent les jobs de la CI. Le W3C, pa11y et Lighth
 npm ci                 # installation (Node 22.23.4 ou plus récent)
 npm run build          # génère dist/ et le sitemap
 
-npm run lint           # Stylelint, ESLint, astro check (types et clés de traduction)
-npm run validate       # html-validate + validateur W3C vnu (HTML et CSS), Java 21 requis
+npm run lint           # Prettier, Stylelint, ESLint, markdownlint, astro check, html-validate (reconstruit dist/)
+npm run lint:fix       # corrige automatiquement ce qui peut l'être
+npm run validate       # validateur W3C vnu (HTML et CSS), Java 21 requis
 npm run lighthouse     # Lighthouse sur toutes les pages, sert dist/ lui-même
 
 npm run preview &      # pa11y a besoin du site servi sur http://localhost:8080
@@ -53,17 +54,30 @@ npm run rgaa           # pa11y-ci avec axe, standard WCAG2AA, toutes les pages
 
 Les rapports Lighthouse sont écrits dans `.lighthouseci/` (ignoré par Git). Les seuils sont dans `lighthouserc.cjs` : l'accessibilité doit atteindre 90 (bloquant), la performance 80, les bonnes pratiques et le SEO 90 (avertissements). La configuration de pa11y est dans `.pa11yci.cjs`.
 
+### Lint et formatage
+
+| Outil         | Fichiers                           | Configuration                                                                |
+| ------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
+| EditorConfig  | tous                               | `.editorconfig` (UTF-8, LF, 2 espaces, retour à la ligne final)              |
+| Prettier      | Astro, TS, JS, CSS, JSON, MD, YAML | `.prettierrc.json`, `.prettierignore` (plugin `prettier-plugin-astro`)       |
+| ESLint        | TS, JS, Astro                      | `eslint.config.js` (règles de style désactivées au profit de Prettier)       |
+| Stylelint     | CSS, `<style>` des `.astro`        | `.stylelintrc.json` (`stylelint-config-standard`, classes en BEM kebab-case) |
+| markdownlint  | Markdown                           | `.markdownlint-cli2.jsonc` (pas de limite de longueur de ligne)              |
+| html-validate | HTML généré dans `dist/`           | `.htmlvalidate.json` (`html-validate:recommended`, règles a11y comprises)    |
+
+Le hook pre-commit, géré par [lefthook](https://lefthook.dev) (`lefthook.yml`), est installé par `npm ci` / `npm install`. À chaque commit, il formate les fichiers indexés avec Prettier, applique les corrections automatiques d'ESLint, Stylelint et markdownlint, puis ré-indexe les fichiers modifiés. Le commit échoue si une erreur ne peut pas être corrigée automatiquement. En cas d'urgence, `LEFTHOOK=0 git commit …` le désactive ponctuellement ; la CI reste bloquante.
+
 ## Intégration continue
 
 Le workflow `Tests` (`.github/workflows/test.yml`) tourne sur chaque pull request, et peut être lancé à la main depuis l'onglet Actions. Ses jobs partagent l'action composite `.github/actions/setup` (Node 22, cache npm, `npm ci`, build optionnel).
 
-| Job | Vérifie |
-| --- | --- |
-| Lint | `npm run lint:css`, `npm run lint:ts`, `npm run typecheck` |
-| W3C (HTML + CSS) | `npm run validate` sur le build |
-| RGAA (axe) | `npm run rgaa` sur le build servi en local |
-| Lighthouse | `npm run lighthouse`, rapports publiés en artefact `lighthouse-reports` |
-| Preview Cloudflare | Déploie le build en preview et commente la PR avec son lien |
+| Job                | Vérifie                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| Lint               | Les étapes de `npm run lint` : Prettier, Stylelint, ESLint, markdownlint, `astro check`, html-validate |
+| W3C (HTML + CSS)   | `npm run validate` (vnu) sur le build                                                                  |
+| RGAA (axe)         | `npm run rgaa` sur le build servi en local                                                             |
+| Lighthouse         | `npm run lighthouse`, rapports publiés en artefact `lighthouse-reports`                                |
+| Preview Cloudflare | Déploie le build en preview et commente la PR avec son lien                                            |
 
 ### Previews Cloudflare
 
@@ -88,7 +102,7 @@ Exemples : `2026.1.0`, puis `2026.1.1` pour un correctif, puis `2026.2.0`. Le ta
 ### Publier une release
 
 1. Vérifier que `master` contient ce qu'on veut livrer (PR `dev` → `master` fusionnée).
-2. Sur GitHub, **Releases → Draft a new release** : créer le tag (par exemple `2026.1.0`) sur `master`, rédiger les notes (le bouton *Generate release notes* liste les PR), puis **Publish release**.
+2. Sur GitHub, **Releases → Draft a new release** : créer le tag (par exemple `2026.1.0`) sur `master`, rédiger les notes (le bouton _Generate release notes_ liste les PR), puis **Publish release**.
 3. Le workflow `Release` construit le site, joint l'archive `portfolio-<tag>.zip` à la release, puis déploie `dist/` sur GitHub Pages. Le suivi se fait dans l'onglet Actions.
 
 L'archive jointe est ce qui permet le rollback : ne pas la supprimer de la release.
@@ -108,36 +122,36 @@ Ces réglages sont faits dans l'interface de GitHub et ne sont pas versionnés :
 
 ### Général
 
-**Settings → General**
+À régler dans **Settings → General** :
 
-- Description, site (`https://portfolio.pierrick-delamotte.space`) et topics (`portfolio`, `accessibility`, `rgaa`, `wcag`, `astro`, `static-site`) renseignés dans le bloc *About* de la page d'accueil.
-- *Pull Requests* : **Allow merge commits** et **Allow squash merging** activés (le titre de la PR sert de message au squash), **Allow rebase merging** désactivé. Le mode réellement autorisé sur chaque branche est fixé par les rulesets.
+- Description, site (`https://portfolio.pierrick-delamotte.space`) et topics (`portfolio`, `accessibility`, `rgaa`, `wcag`, `astro`, `static-site`) renseignés dans le bloc _About_ de la page d'accueil.
+- _Pull Requests_ : **Allow merge commits** et **Allow squash merging** activés (le titre de la PR sert de message au squash), **Allow rebase merging** désactivé. Le mode réellement autorisé sur chaque branche est fixé par les rulesets.
 - **Automatically delete head branches** activé.
 
 ### Rulesets
 
-**Settings → Rules → Rulesets** : deux rulesets actifs, sans aucun contournement autorisé (*bypass list* vide).
+**Settings → Rules → Rulesets** : deux rulesets actifs, sans aucun contournement autorisé (_bypass list_ vide).
 
-| Réglage | `Master` (cible `master`) | `Dev` (cible `dev`) |
-| --- | --- | --- |
-| Restrict deletions | oui | oui |
-| Block force pushes | oui | oui |
+| Réglage                               | `Master` (cible `master`)  | `Dev` (cible `dev`)        |
+| ------------------------------------- | -------------------------- | -------------------------- |
+| Restrict deletions                    | oui                        | oui                        |
+| Block force pushes                    | oui                        | oui                        |
 | Require a pull request before merging | oui, 0 approbation requise | oui, 0 approbation requise |
-| Require conversation resolution | oui | oui |
-| Allowed merge methods | Merge | Squash |
-| Require status checks to pass | oui | oui |
-| Require branches to be up to date | oui | oui |
+| Require conversation resolution       | oui                        | oui                        |
+| Allowed merge methods                 | Merge                      | Squash                     |
+| Require status checks to pass         | oui                        | oui                        |
+| Require branches to be up to date     | oui                        | oui                        |
 
 Les status checks requis sont les jobs du workflow `Tests` : `Lint`, `W3C (HTML + CSS)`, `RGAA (axe)` et `Lighthouse`. La liste est à compléter quand un nouveau job de CI est ajouté (vérification des liens, par exemple). Le job `Preview Cloudflare` n'en fait pas partie, car il est ignoré sur les PR de fork.
 
-Un ruleset s'applique à tous, administrateur compris, contrairement à l'ancienne *branch protection* qu'un administrateur pouvait contourner par défaut. Il peut aussi cibler plusieurs branches par motif et être exporté en JSON.
+Un ruleset s'applique à tous, administrateur compris, contrairement à l'ancienne _branch protection_ qu'un administrateur pouvait contourner par défaut. Il peut aussi cibler plusieurs branches par motif et être exporté en JSON.
 
 ### GitHub Pages
 
-**Settings → Pages**
+À régler dans **Settings → Pages** :
 
-- *Source* : **GitHub Actions** (pas de branche `gh-pages`).
-- *Custom domain* : `portfolio.pierrick-delamotte.space`, avec *Enforce HTTPS*. Le fichier `public/CNAME` est copié dans chaque build.
+- _Source_ : **GitHub Actions** (pas de branche `gh-pages`).
+- _Custom domain_ : `portfolio.pierrick-delamotte.space`, avec _Enforce HTTPS_. Le fichier `public/CNAME` est copié dans chaque build.
 
 ### Environnement `github-pages`
 
@@ -150,12 +164,12 @@ Tout autre déploiement sur Pages, depuis une branche de travail par exemple, es
 
 ### Secrets
 
-**Settings → Secrets and variables → Actions → Repository secrets**
+À régler dans **Settings → Secrets and variables → Actions → Repository secrets** :
 
-| Secret | Utilisé par | Contenu |
-| --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | `Tests` (preview), `Preview cleanup` | Jeton d'API Cloudflare (*My Profile → API Tokens*) avec la permission de compte **Cloudflare Pages : Edit** |
-| `CLOUDFLARE_ACCOUNT_ID` | `Tests` (preview), `Preview cleanup` | Identifiant du compte Cloudflare (tableau de bord, *Account ID*) |
-| `PROJECT_TOKEN` | `Project status` | PAT classique avec les scopes `project` et `repo`, qui met à jour la colonne *Status* du GitHub Project selon l'état des PR |
+| Secret                  | Utilisé par                          | Contenu                                                                                                                     |
+| ----------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | `Tests` (preview), `Preview cleanup` | Jeton d'API Cloudflare (_My Profile → API Tokens_) avec la permission de compte **Cloudflare Pages : Edit**                 |
+| `CLOUDFLARE_ACCOUNT_ID` | `Tests` (preview), `Preview cleanup` | Identifiant du compte Cloudflare (tableau de bord, _Account ID_)                                                            |
+| `PROJECT_TOKEN`         | `Project status`                     | PAT classique avec les scopes `project` et `repo`, qui met à jour la colonne _Status_ du GitHub Project selon l'état des PR |
 
 Le `GITHUB_TOKEN` fourni par Actions suffit pour le reste (commentaire de preview, archive de release, déploiement Pages).

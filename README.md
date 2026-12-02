@@ -1,6 +1,6 @@
 # Portfolio
 
-Site personnel de Pierrick Delamotte, en ligne sur **https://portfolio.pierrick-delamotte.space**.
+Site personnel de Pierrick Delamotte, en ligne sur **<https://portfolio.pierrick-delamotte.space>**.
 
 Le site est généré avec [Astro](https://astro.build) en HTML statique (CSS natif, TypeScript, aucun JavaScript client imposé), en français à la racine (`/`) et en anglais sous `/en/`. Il vise la conformité **RGAA / WCAG 2.1 niveau AA** : chaque pull request passe par une CI qui contrôle le lint, la validité W3C, l'accessibilité (axe) et les scores Lighthouse avant de pouvoir être fusionnée.
 
@@ -11,7 +11,7 @@ Les choix techniques sont décrits dans [docs/adr/0001-choix-stack.md](docs/adr/
 Prérequis : Node 22.23.4 ou plus récent, et Java 21 pour `npm run validate`.
 
 ```sh
-npm ci
+npm ci             # installe aussi le hook pre-commit (lefthook)
 npm run dev        # serveur de développement : http://localhost:4321
 ```
 
@@ -19,21 +19,22 @@ Pour vérifier une modification comme le fera la CI, voir [Valider en local](CON
 
 ## Scripts
 
-| Commande | Rôle |
-| --- | --- |
-| `npm run dev` | Serveur de développement avec rechargement à chaud |
-| `npm run build` | Construit le site statique dans `dist/` (avec le sitemap) |
-| `npm run preview` | Sert `dist/` sur http://localhost:8080 (alias : `npm run serve`) |
-| `npm run lint` | Stylelint, ESLint et `astro check` (types et traductions) |
-| `npm run validate` | html-validate et validation W3C (vnu, HTML + CSS) de `dist/` |
-| `npm run rgaa` | Tests d'accessibilité (pa11y + axe, WCAG2AA) de toutes les pages, avec `preview` lancé |
-| `npm run lighthouse` | Audit Lighthouse de toutes les pages de `dist/` |
+| Commande             | Rôle                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`        | Serveur de développement avec rechargement à chaud                                                                   |
+| `npm run build`      | Construit le site statique dans `dist/` (avec le sitemap)                                                            |
+| `npm run preview`    | Sert `dist/` sur <http://localhost:8080> (alias : `npm run serve`)                                                   |
+| `npm run lint`       | Prettier (vérification), Stylelint, ESLint, markdownlint, `astro check` et html-validate sur `dist/` (build compris) |
+| `npm run lint:fix`   | Formate avec Prettier et corrige ce que Stylelint, ESLint et markdownlint savent corriger                            |
+| `npm run validate`   | Validation W3C (vnu, HTML + CSS) de `dist/`                                                                          |
+| `npm run rgaa`       | Tests d'accessibilité (pa11y + axe, WCAG2AA) de toutes les pages, avec `preview` lancé                               |
+| `npm run lighthouse` | Audit Lighthouse de toutes les pages de `dist/`                                                                      |
 
 `npm run rgaa` et `npm run lighthouse` lisent la liste des pages dans le sitemap de `dist/` (`scripts/sitemap-urls.cjs`) : une nouvelle page est testée automatiquement, sans toucher à leur configuration, mais il faut avoir lancé `npm run build` avant.
 
 ## Arborescence
 
-```
+```text
 src/pages/       routes (src/pages/projets/index.astro → /projets/, src/pages/en/projets/index.astro → /en/projets/)
 src/views/       contenu des pages, partagé par les langues
 src/layouts/     gabarit HTML commun

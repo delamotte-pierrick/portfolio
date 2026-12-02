@@ -14,18 +14,25 @@ interface Props {
 const { title, description } = Astro.props;
 const lang = getLang(Astro.currentLocale);
 const path = pathWithoutLocale(Astro.url.pathname);
-const absoluteUrl = (locale: string) => new URL(getRelativeLocaleUrl(locale, path), Astro.site).href;
+const absoluteUrl = (locale: string) =>
+  new URL(getRelativeLocaleUrl(locale, path), Astro.site).href;
 ---
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang={lang}>
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <meta name="description" content={description}>
-    {locales.map((locale) => <link rel="alternate" hreflang={locale} href={absoluteUrl(locale)}>)}
-    <link rel="alternate" hreflang="x-default" href={absoluteUrl(defaultLang)}>
+    <meta name="description" content={description} />
+    {locales.map((locale) => (
+      <link rel="alternate" hreflang={locale} href={absoluteUrl(locale)} />
+    ))}
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href={absoluteUrl(defaultLang)}
+    />
   </head>
   <body>
     <Header />
