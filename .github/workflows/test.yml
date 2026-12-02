@@ -83,8 +83,8 @@ jobs:
 
   preview:
     name: Preview Cloudflare
-    # Les secrets ne sont pas exposés aux PR venant d'un fork : on saute le job.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Les secrets ne sont pas exposés aux PR venant d'un fork ni à celles de Dependabot : on saute le job.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
