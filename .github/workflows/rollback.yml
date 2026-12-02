@@ -1,0 +1,46 @@
+name: Rollback
+
+# Redéploie sur Pages le zip d'une release existante, sans rebuild.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag de la release à redéployer (ex. v1.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    name: Récupération du zip
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Téléchargement de l'archive de la release
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "portfolio-${TAG}.zip"
+      - name: Décompression dans dist
+        run: unzip -q "portfolio-${TAG}.zip" -d dist
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: Déploiement Pages
+    needs: fetch
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
