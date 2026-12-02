@@ -18,14 +18,23 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
+      - name: Formatage (Prettier)
+        run: npm run format:check
       - name: CSS (Stylelint)
+        if: ${{ !cancelled() }}
         run: npm run lint:css
       - name: TS / Astro (ESLint)
         if: ${{ !cancelled() }}
         run: npm run lint:ts
+      - name: Markdown (markdownlint)
+        if: ${{ !cancelled() }}
+        run: npm run lint:md
       - name: Types et traductions (astro check)
         if: ${{ !cancelled() }}
         run: npm run typecheck
+      - name: HTML généré (html-validate)
+        if: ${{ !cancelled() }}
+        run: npm run lint:html
 
   w3c:
     name: W3C (HTML + CSS)
@@ -71,7 +80,7 @@ jobs:
           path: .lighthouseci/
           include-hidden-files: true
           if-no-files-found: ignore
- 
+
   preview:
     name: Preview Cloudflare
     # Les secrets ne sont pas exposés aux PR venant d'un fork : on saute le job.

@@ -1,0 +1,25 @@
+# Hooks Git, installés automatiquement par `npm install` (script prepare).
+# Le pre-commit formate les fichiers indexés avec Prettier et les ré-indexe,
+# puis lance les linters sur ces mêmes fichiers.
+pre-commit:
+  parallel: false
+  jobs:
+    - name: prettier
+      glob: "*.{astro,ts,js,mjs,cjs,css,json,md,yml,yaml}"
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    - name: eslint
+      glob: "*.{astro,ts,js,mjs,cjs}"
+      run: npx eslint --fix {staged_files}
+      stage_fixed: true
+
+    - name: stylelint
+      glob: "*.{astro,css}"
+      run: npx stylelint --fix {staged_files}
+      stage_fixed: true
+
+    - name: markdownlint
+      glob: "*.md"
+      run: npx markdownlint-cli2 --fix {staged_files}
+      stage_fixed: true

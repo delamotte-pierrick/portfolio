@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import astro from "eslint-plugin-astro";
+import prettier from "eslint-config-prettier";
 import { defineConfig } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
@@ -9,6 +10,8 @@ export default defineConfig([
   js.configs.recommended,
   tseslint.configs.recommended,
   astro.configs.recommended,
+  // Désactive les règles de style qui entreraient en conflit avec Prettier
+  prettier,
   {
     files: ["**/*.js", "**/*.mjs"],
     languageOptions: { globals: globals.node },

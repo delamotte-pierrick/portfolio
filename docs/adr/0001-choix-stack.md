@@ -49,7 +49,7 @@ Critères retenus :
 
 ### Arborescence
 
-```
+```text
 src/
   pages/              Routes ; une sous-page = un répertoire
     index.astro         → /
@@ -73,26 +73,26 @@ dist/                 Sortie du build (ignorée par git)
 
 ## Alternatives écartées
 
-| Option | Pourquoi elle est écartée |
-| --- | --- |
-| **HTML pur et scripts de build maison** (essayé d'abord : includes, traduction via `data-i18n`, sitemap) | Ça marche, mais on réécrit à la main ce qu'un outil standard fait déjà : includes, i18n, sitemap, serveur de dev. C'est du code à maintenir sans valeur propre. |
-| **Vite seul, avec plugins** | Excellent bundler, mais il ne fait pas d'i18n pour un site statique multi-pages. Il aurait fallu garder un plugin maison pour la traduction. |
-| **Traduction côté client** (i18next + `data-i18n`) | Standard et sans glue, mais seul le français est indexé, l'anglais nécessite du JS et le texte français s'affiche brièvement. |
-| **Eleventy** | Il a une i18n et des partials, mais les traductions passent par Liquid ou Nunjucks, et il faut outiller le TypeScript à côté. |
-| **Next.js (React) / Nuxt (Vue)** | Ils hydratent la page : 50 à 100 ko de JS pour un contenu statique, du JSX qui éloigne du HTML écrit, et un outillage lourd (routeur, SSR). C'est surdimensionné ici. On pourra utiliser Vue ou React en île dans Astro si besoin. |
-| **Garder Bootstrap / jQuery** | Versions obsolètes. Le CSS natif couvre la grille, les variables et le responsive, et le DOM natif remplace jQuery. |
+| Option                                                                                                   | Pourquoi elle est écartée                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **HTML pur et scripts de build maison** (essayé d'abord : includes, traduction via `data-i18n`, sitemap) | Ça marche, mais on réécrit à la main ce qu'un outil standard fait déjà : includes, i18n, sitemap, serveur de dev. C'est du code à maintenir sans valeur propre.                                                                    |
+| **Vite seul, avec plugins**                                                                              | Excellent bundler, mais il ne fait pas d'i18n pour un site statique multi-pages. Il aurait fallu garder un plugin maison pour la traduction.                                                                                       |
+| **Traduction côté client** (i18next + `data-i18n`)                                                       | Standard et sans glue, mais seul le français est indexé, l'anglais nécessite du JS et le texte français s'affiche brièvement.                                                                                                      |
+| **Eleventy**                                                                                             | Il a une i18n et des partials, mais les traductions passent par Liquid ou Nunjucks, et il faut outiller le TypeScript à côté.                                                                                                      |
+| **Next.js (React) / Nuxt (Vue)**                                                                         | Ils hydratent la page : 50 à 100 ko de JS pour un contenu statique, du JSX qui éloigne du HTML écrit, et un outillage lourd (routeur, SSR). C'est surdimensionné ici. On pourra utiliser Vue ou React en île dans Astro si besoin. |
+| **Garder Bootstrap / jQuery**                                                                            | Versions obsolètes. Le CSS natif couvre la grille, les variables et le responsive, et le DOM natif remplace jQuery.                                                                                                                |
 
 ## Conséquences
 
-**Positives**
+### Positives
 
 - Il n'y a aucun code d'outillage maison : i18n, sitemap, bundling et serveur de dev sont standards et documentés.
 - Le HTML livré est statique, sans JS. C'est bon pour la performance, l'accessibilité et le SEO.
 - Les deux langues sont indexables, avec des URL `/en/…` partageables.
 - Les traductions sont vérifiées par le compilateur TypeScript.
-- La séparation données / gabarit (parcours, compétences, projets en JSON ou YAML) devient simple grâce aux *content collections* d'Astro. Ce sera le moment de l'utiliser quand le contenu sera migré (#9).
+- La séparation données / gabarit (parcours, compétences, projets en JSON ou YAML) devient simple grâce aux _content collections_ d'Astro. Ce sera le moment de l'utiliser quand le contenu sera migré (#9).
 
-**Négatives / points d'attention**
+### Négatives / points d'attention
 
 - Il faut apprendre une syntaxe : l'en-tête `---`, les expressions `{…}`, les composants et le slot. C'est un templating léger.
 - Le HTML final passe par le compilateur d'Astro (minification, inlining du CSS de petite taille). Il reste proche de la source, mais ce n'est plus exactement le fichier écrit.

@@ -1,4 +1,10 @@
-import { defaultLang, languages, ui, type Lang, type TranslationKey } from "./ui";
+import {
+  defaultLang,
+  languages,
+  ui,
+  type Lang,
+  type TranslationKey,
+} from "./ui";
 
 export const locales = Object.keys(languages) as Lang[];
 
@@ -21,6 +27,7 @@ export function useTranslations(lang: Lang) {
  */
 export function pathWithoutLocale(pathname: string): string {
   const [, first, ...rest] = pathname.split("/");
-  const segments = isLang(first) && first !== defaultLang ? rest : [first, ...rest];
+  const segments =
+    isLang(first) && first !== defaultLang ? rest : [first, ...rest];
   return segments.join("/");
 }

@@ -13,17 +13,23 @@ function readDist(pathname) {
   try {
     return readFileSync(join(DIST_DIR, pathname), "utf8");
   } catch {
-    throw new Error(`${join(DIST_DIR, pathname)} introuvable : lancer \`npm run build\` d'abord.`);
+    throw new Error(
+      `${join(DIST_DIR, pathname)} introuvable : lancer \`npm run build\` d'abord.`,
+    );
   }
 }
 
 function locs(xml) {
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1].trim()).pathname);
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (match) => new URL(match[1].trim()).pathname,
+  );
 }
 
 /** Chemins de toutes les pages, par exemple ["/", "/en/"]. */
 function sitemapPaths() {
-  return locs(readDist("sitemap-index.xml")).flatMap((sitemap) => locs(readDist(sitemap)));
+  return locs(readDist("sitemap-index.xml")).flatMap((sitemap) =>
+    locs(readDist(sitemap)),
+  );
 }
 
 module.exports = { sitemapPaths };

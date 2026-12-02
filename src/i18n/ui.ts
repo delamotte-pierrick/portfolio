@@ -14,7 +14,8 @@ export const defaultLang: Lang = "fr";
 
 export const fr = {
   "meta.title": "Pierrick Delamotte · Développeur web",
-  "meta.description": "Portfolio de Pierrick Delamotte, développeur web : parcours, compétences et projets.",
+  "meta.description":
+    "Portfolio de Pierrick Delamotte, développeur web : parcours, compétences et projets.",
   "nav.skip": "Aller au contenu",
   "nav.label": "Navigation principale",
   "home.hero.tagline": "Développeur web",
@@ -27,7 +28,8 @@ export type TranslationKey = keyof typeof fr;
 
 export const en = {
   "meta.title": "Pierrick Delamotte · Web developer",
-  "meta.description": "Portfolio of Pierrick Delamotte, web developer: background, skills and projects.",
+  "meta.description":
+    "Portfolio of Pierrick Delamotte, web developer: background, skills and projects.",
   "nav.skip": "Skip to content",
   "nav.label": "Main navigation",
   "home.hero.tagline": "Web developer",
