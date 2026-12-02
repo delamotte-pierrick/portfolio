@@ -1,0 +1,25 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { languages } from "../i18n/ui";
+import { getLang, locales, pathWithoutLocale, useTranslations } from "../i18n/utils";
+
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
+const path = pathWithoutLocale(Astro.url.pathname);
+const otherLocales = locales.filter((locale) => locale !== lang);
+---
+
+<a class="skip-link" href="#contenu">{t("nav.skip")}</a>
+
+<header class="site-header">
+  <nav aria-label={t("nav.label")}>
+    <a class="brand" href={getRelativeLocaleUrl(lang)}>Pierrick Delamotte</a>
+  </nav>
+  {
+    otherLocales.map((locale) => (
+      <a class="lang-switch" href={getRelativeLocaleUrl(locale, path)} hreflang={locale} lang={locale}>
+        {languages[locale]}
+      </a>
+    ))
+  }
+</header>
