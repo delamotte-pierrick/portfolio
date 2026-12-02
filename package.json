@@ -2,36 +2,45 @@
   "name": "portfolio",
   "private": true,
   "scripts": {
-    "lint": "npm run lint:html && npm run lint:css && npm run lint:js",
-    "lint:html": "html-validate index.html",
-    "lint:css": "stylelint \"css/**/*.css\"",
-    "lint:js": "eslint js",
-    "validate": "java -jar node_modules/vnu-jar/build/dist/vnu.jar --skip-non-html --also-check-css --errors-only index.html css",
-    "serve": "http-server . -p 8080 -s -c-1",
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview --port 8080",
+    "serve": "astro preview --port 8080",
+    "lint": "npm run lint:css && npm run lint:ts && npm run typecheck",
+    "lint:css": "stylelint \"src/**/*.{css,astro}\"",
+    "lint:ts": "eslint .",
+    "typecheck": "astro check",
+    "validate": "npm run validate:html && npm run validate:w3c",
+    "validate:html": "html-validate \"dist/**/*.html\"",
+    "validate:w3c": "java -jar node_modules/vnu-jar/build/dist/vnu.jar --skip-non-html --also-check-css --errors-only dist",
     "rgaa": "pa11y-ci",
-    "lighthouse": "lhci autorun",
-    "build": "npm run build:clean && npm run build:html && npm run build:css && npm run build:js && npm run build:assets",
-    "build:clean": "node -e \"const fs = require('fs'); fs.rmSync('dist', { recursive: true, force: true }); fs.mkdirSync('dist')\"",
-    "build:html": "html-minifier-terser --collapse-whitespace --remove-comments --minify-css true --minify-js true -o dist/index.html index.html",
-    "build:css": "lightningcss --minify --output-dir dist/css css/*.css",
-    "build:js": "node --input-type=module -e \"import fs from 'fs'; import { minify } from 'terser'; fs.mkdirSync('dist/js', { recursive: true }); for (const f of fs.readdirSync('js').filter((f) => f.endsWith('.js'))) fs.writeFileSync('dist/js/' + f, (await minify(fs.readFileSync('js/' + f, 'utf8'), { compress: true, mangle: true })).code);\"",
-    "build:assets": "node -e \"for (const f of ['img','ressource','CNAME','robots.txt']) require('fs').cpSync(f,'dist/'+f,{recursive:true})\""
+    "lighthouse": "lhci autorun"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@eslint/js": "^10.0.1",
     "@lhci/cli": "^0.16.1",
+    "cookie": "^2.0.2",
     "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
     "globals": "^17.15.0",
-    "html-minifier-terser": "^7.2.0",
     "html-validate": "^11.24.0",
-    "http-server": "^14.1.1",
-    "lightningcss-cli": "^1.33.0",
     "pa11y-ci": "^5.0.0",
+    "postcss-html": "^2.0.1",
     "stylelint": "^18.1.0",
     "stylelint-config-recommended": "^19.1.0",
-    "terser": "^5.51.4",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.74.0",
     "vnu-jar": "^26.11.28",
     "wait-on": "^9.5.1"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14"
+  }
 }
