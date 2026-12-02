@@ -9,7 +9,7 @@
 # Le workflow intégré « Item closed » envoie l'issue en Done quand elle se ferme ;
 # à la fusion, cette action passe juste après et la remet en Test.
 #
-# Prérequis : un secret PROJECT_TOKEN (PAT classique avec les scopes `project` et `repo`,
+# Prérequis : un secret PROJECT_TOKEN (PAT classique avec le scope `project`,
 # ou fine-grained avec Projects: read/write + Pull requests/Issues: read sur ce repo).
 name: Project status
 
@@ -35,6 +35,8 @@ concurrency:
 
 jobs:
   sync:
+    # Les exécutions déclenchées par Dependabot n'ont pas accès à PROJECT_TOKEN, et ses PR ne sont liées à aucune issue.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v7

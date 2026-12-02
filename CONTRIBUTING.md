@@ -81,9 +81,21 @@ Le workflow `Tests` (`.github/workflows/test.yml`) tourne sur chaque pull reques
 
 ### Previews Cloudflare
 
-Chaque PR ouverte depuis une branche du dépôt est déployée sur le projet Cloudflare Pages `portfolio-delamotte-pierrick`, sur une branche de preview `pr-<numéro>`. Un commentaire sur la PR donne l'adresse stable de la preview et celle du dernier commit ; il est mis à jour à chaque push. Les PR venant d'un fork n'ont pas accès aux secrets : le job est alors ignoré.
+Chaque PR ouverte depuis une branche du dépôt est déployée sur le projet Cloudflare Pages `portfolio-delamotte-pierrick`, sur une branche de preview `pr-<numéro>`. Un commentaire sur la PR donne l'adresse stable de la preview et celle du dernier commit ; il est mis à jour à chaque push. Les PR venant d'un fork et celles de Dependabot n'ont pas accès aux secrets : le job est alors ignoré.
 
 À la fermeture de la PR, fusionnée ou non, le workflow `Preview cleanup` supprime tous les déploiements de la branche `pr-<numéro>`.
+
+### Dependabot
+
+`.github/dependabot.yml` vérifie chaque lundi les dépendances `npm` et les actions GitHub (workflows et action composite `.github/actions/setup`). Les mises à jour mineures et correctifs sont regroupés en une PR par écosystème ; chaque version majeure a sa propre PR. Les PR visent `dev` et passent par la même CI que les autres ; leur titre (`chore(deps): …`, `chore(actions): …`) n'a pas de numéro d'issue.
+
+Les exécutions déclenchées par Dependabot n'ont pas accès aux secrets Actions : les jobs `Preview Cloudflare`, `Preview cleanup` et `Project status` sont ignorés pour elles.
+
+### Report de master dans dev
+
+Le workflow `Sync dev` (`.github/workflows/sync-dev.yml`) tourne à chaque push sur `master`. Si `master` contient des changements absents de `dev` (un correctif de sécurité Dependabot fusionné dans `master`, par exemple), il pousse `master` sur la branche `sync/master-to-dev` et ouvre la PR `chore(sync) - Report de master dans dev` vers `dev`, ou met à jour celle déjà ouverte. Le merge `dev` → `master` d'une release n'apporte rien à `dev` : aucune PR n'est alors ouverte.
+
+La PR est créée avec le secret `SYNC_TOKEN`, pour que le workflow `Tests` se déclenche dessus : une PR créée avec le `GITHUB_TOKEN` ne lance aucun workflow. L'auto-merge est activé sur la PR : elle est fusionnée dès que les checks requis passent, en **merge commit** et non en squash, pour que `master` devienne un ancêtre de `dev` et que ses commits n'apparaissent pas en double dans l'historique. C'est la seule PR vers `dev` qui n'est pas squashée. Si `dev` a avancé entre-temps, la règle « branches à jour » la bloque jusqu'à un clic sur _Update branch_.
 
 ## Releases et mise en production
 
@@ -127,6 +139,7 @@ Ces réglages sont faits dans l'interface de GitHub et ne sont pas versionnés :
 - Description, site (`https://portfolio.pierrick-delamotte.space`) et topics (`portfolio`, `accessibility`, `rgaa`, `wcag`, `astro`, `static-site`) renseignés dans le bloc _About_ de la page d'accueil.
 - _Pull Requests_ : **Allow merge commits** et **Allow squash merging** activés (le titre de la PR sert de message au squash), **Allow rebase merging** désactivé. Le mode réellement autorisé sur chaque branche est fixé par les rulesets.
 - **Automatically delete head branches** activé.
+- **Allow auto-merge** activé, pour la PR du workflow `Sync dev`.
 
 ### Rulesets
 
@@ -138,9 +151,11 @@ Ces réglages sont faits dans l'interface de GitHub et ne sont pas versionnés :
 | Block force pushes                    | oui                        | oui                        |
 | Require a pull request before merging | oui, 0 approbation requise | oui, 0 approbation requise |
 | Require conversation resolution       | oui                        | oui                        |
-| Allowed merge methods                 | Merge                      | Squash                     |
+| Allowed merge methods                 | Merge                      | Squash, Merge (\*)         |
 | Require status checks to pass         | oui                        | oui                        |
 | Require branches to be up to date     | oui                        | oui                        |
+
+(\*) _Merge_ est réservé à la PR `master` → `dev` du workflow `Sync dev` ; toute autre PR vers `dev` se fusionne en squash. Le ruleset ne peut pas l'imposer : c'est une convention.
 
 Les status checks requis sont les jobs du workflow `Tests` : `Lint`, `W3C (HTML + CSS)`, `RGAA (axe)` et `Lighthouse`. La liste est à compléter quand un nouveau job de CI est ajouté (vérification des liens, par exemple). Le job `Preview Cloudflare` n'en fait pas partie, car il est ignoré sur les PR de fork.
 
@@ -162,14 +177,25 @@ Un ruleset s'applique à tous, administrateur compris, contrairement à l'ancien
 
 Tout autre déploiement sur Pages, depuis une branche de travail par exemple, est refusé.
 
+### Sécurité du code
+
+À régler dans **Settings → Advanced Security** (_Dependabot_) :
+
+- **Dependabot alerts** activé, avec les règles d'auto-triage par défaut.
+- **Dependabot malware alerts** activé.
+- **Dependabot security updates** activé : une PR de correctif est ouverte pour chaque alerte. GitHub l'ouvre toujours vers la branche par défaut (`master`) et ignore `target-branch` : la fusionner dans `master`, le workflow `Sync dev` reporte ensuite le correctif dans `dev`.
+- **Grouped security updates** activé.
+- Les _version updates_ sont pilotées par `.github/dependabot.yml`.
+
 ### Secrets
 
 À régler dans **Settings → Secrets and variables → Actions → Repository secrets** :
 
-| Secret                  | Utilisé par                          | Contenu                                                                                                                     |
-| ----------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`  | `Tests` (preview), `Preview cleanup` | Jeton d'API Cloudflare (_My Profile → API Tokens_) avec la permission de compte **Cloudflare Pages : Edit**                 |
-| `CLOUDFLARE_ACCOUNT_ID` | `Tests` (preview), `Preview cleanup` | Identifiant du compte Cloudflare (tableau de bord, _Account ID_)                                                            |
-| `PROJECT_TOKEN`         | `Project status`                     | PAT classique avec les scopes `project` et `repo`, qui met à jour la colonne _Status_ du GitHub Project selon l'état des PR |
+| Secret                  | Utilisé par                          | Contenu                                                                                                                                                                                               |
+| ----------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | `Tests` (preview), `Preview cleanup` | Jeton d'API Cloudflare (_My Profile → API Tokens_) avec la permission de compte **Cloudflare Pages : Edit**                                                                                           |
+| `CLOUDFLARE_ACCOUNT_ID` | `Tests` (preview), `Preview cleanup` | Identifiant du compte Cloudflare (tableau de bord, _Account ID_)                                                                                                                                      |
+| `PROJECT_TOKEN`         | `Project status`                     | PAT classique avec le seul scope `project`, qui met à jour la colonne _Status_ du GitHub Project selon l'état des PR                                                                                  |
+| `SYNC_TOKEN`            | `Sync dev`                           | PAT _fine-grained_ limité à ce dépôt, permissions **Contents**, **Pull requests** et **Workflows** en lecture/écriture : pousse `sync/master-to-dev`, ouvre la PR vers `dev` et active son auto-merge |
 
 Le `GITHUB_TOKEN` fourni par Actions suffit pour le reste (commentaire de preview, archive de release, déploiement Pages).
