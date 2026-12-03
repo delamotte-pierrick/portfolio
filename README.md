@@ -53,7 +53,7 @@ src/styles/      CSS global
 public/          fichiers copiés tels quels (images, CNAME, robots.txt)
 scripts/         outils de build et de test (liste des pages depuis le sitemap)
 docs/adr/        décisions d'architecture
-.github/         CI (tests, preview, release, rollback)
+.github/         CI (tests, preview, release, rollback), templates d'issue et de PR, CODEOWNERS
 ```
 
 ## Ajouter une page
@@ -92,7 +92,7 @@ Le site est hébergé sur GitHub Pages. Il n'est pas déployé à chaque push : 
 
 ## Contribuer
 
-Le travail se fait sur une branche par issue, nommée `<type>/<issue>/<sujet>` (par exemple `feat/12/page-projets`) et créée depuis `dev`. Les commits et les titres de PR suivent le format `<type>(#<issue>) - <description>`. Chaque PR vise `dev`, doit passer toute la CI et est fusionnée en squash ; `master` ne reçoit que des PR depuis `dev`. Le workflow complet, les règles du dépôt et le processus de release sont dans [CONTRIBUTING.md](CONTRIBUTING.md).
+Le travail se fait sur une branche par issue, nommée `<type>/<issue>/<sujet>` (par exemple `feature/12/page-projets`) et créée depuis `dev`. Les commits et les titres de PR suivent le format `<type>(#<issue>) - <description>`. Chaque PR vise `dev`, doit passer toute la CI et est fusionnée en squash ; `master` ne reçoit que des PR depuis `dev`. Le workflow complet, les règles du dépôt et le processus de release sont dans [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Accessibilité
 

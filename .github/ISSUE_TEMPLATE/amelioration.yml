@@ -1,0 +1,58 @@
+name: Amélioration
+description: Proposer une nouvelle fonctionnalité, un contenu ou une amélioration de l'outillage.
+title: "[Amélioration] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexte
+      description: Le besoin ou le problème à l'origine de la proposition.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposition
+      description: Ce qu'il faudrait faire. Une liste de tâches (`- [ ] …`) aide à découper le travail.
+      placeholder: |
+        - [ ] …
+        - [ ] …
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critères d'acceptation
+      description: Comment vérifier que l'issue est terminée.
+      placeholder: |
+        - [ ] …
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Domaine
+      multiple: true
+      options:
+        - Contenu
+        - Design
+        - Accessibilité
+        - SEO
+        - Performance
+        - CI / outillage
+        - Configuration du dépôt
+        - Autre
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées
+      description: Les autres solutions possibles, et pourquoi elles ne sont pas retenues.
+    validations:
+      required: false

@@ -1,0 +1,8 @@
+# Propriétaires du code : leur revue est demandée automatiquement sur chaque PR
+# qui touche les fichiers concernés. La dernière règle qui correspond l'emporte.
+# https://docs.github.com/fr/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+*                   @delamotte-pierrick
+
+# Fichiers sensibles : CI, déploiement, configuration du dépôt
+/.github/           @delamotte-pierrick
