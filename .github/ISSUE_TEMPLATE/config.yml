@@ -1,0 +1,6 @@
+# Désactive les issues vierges : toute issue passe par un des formulaires.
+blank_issues_enabled: false
+contact_links:
+  - name: Guide de contribution
+    url: https://github.com/delamotte-pierrick/portfolio/blob/master/CONTRIBUTING.md
+    about: Workflow Git, conventions de branches et de commits, validation en local.

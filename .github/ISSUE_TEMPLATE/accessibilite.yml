@@ -1,0 +1,89 @@
+name: Problème d'accessibilité
+description: Signaler un obstacle à l'accessibilité (RGAA / WCAG 2.1 AA).
+title: "[A11y] "
+labels: ["a11y", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Le site vise la conformité **RGAA 4.1 / WCAG 2.1 niveau AA**. Tout obstacle rencontré, même sans connaître le critère exact, est utile : décrivez simplement ce qui vous a gêné.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description de l'obstacle
+      description: Ce qui empêche ou gêne l'accès au contenu ou à une fonctionnalité.
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Page concernée
+      placeholder: https://portfolio.pierrick-delamotte.space/
+    validations:
+      required: true
+
+  - type: dropdown
+    id: navigation
+    attributes:
+      label: Mode de navigation
+      description: Comment le problème a été rencontré.
+      multiple: true
+      options:
+        - Clavier uniquement
+        - Lecteur d'écran
+        - Zoom ou agrandissement du texte
+        - Contraste élevé ou couleurs forcées
+        - Réduction des animations
+        - Commande vocale
+        - Souris ou tactile
+        - Outil d'audit automatique (axe, Lighthouse, WAVE…)
+        - Autre
+    validations:
+      required: true
+
+  - type: input
+    id: assistive-tech
+    attributes:
+      label: Technologie d'assistance, navigateur et système
+      placeholder: NVDA 2024.4, Firefox 133, Windows 11
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Aller sur la page…
+        2. Avec la touche Tab, atteindre…
+        3. Constater que…
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportement attendu
+    validations:
+      required: true
+
+  - type: input
+    id: criterion
+    attributes:
+      label: Critère RGAA ou WCAG (si connu)
+      placeholder: RGAA 10.7 / WCAG 2.4.7 (visibilité du focus)
+    validations:
+      required: false
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      options:
+        - Bloquant (contenu ou fonctionnalité inaccessible)
+        - Gênant (accessible avec difficulté)
+        - Mineur
+    validations:
+      required: true

@@ -14,22 +14,52 @@ Ce document décrit le workflow Git du projet, la validation en local, la CI, le
 
 Aucune de ces deux branches n'accepte de push direct, de force push ou de suppression (voir [Rulesets](#rulesets)).
 
-Une branche de travail est nommée d'après l'issue qu'elle traite : `<type>/<numéro d'issue>/<sujet-court>`, par exemple `infra/7/deploy` ou `infra/3/stack-arborescence`. Le type reprend celui du commit (`feat`, `fix`, `infra`, `chore`, `docs`…).
+Une branche de travail est nommée d'après l'issue qu'elle traite : `<type>/<numéro d'issue>/<sujet-court>`, par exemple `infra/7/deploy` ou `infra/3/stack-arborescence`. Le type reprend celui du commit (`feature`, `fix`, `infra`, `maintenance`, `docs`…).
 
 ### Commits et pull requests
 
-Le titre de la PR devient le message du commit squashé sur `dev`. Il suit le format :
+Les messages de commit s'inspirent de [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) : un type en tête, qui dit la nature du changement, puis une description courte à l'impératif, **en anglais** (titre, corps et pied du commit comme titre de la PR). La portée, entre parenthèses, est le numéro de l'issue, et un tiret la sépare de la description. Le titre de la PR devient le message du commit squashé sur `dev` : c'est lui qui doit respecter le format, les commits intermédiaires de la branche disparaissent au squash.
 
 ```text
-<type>(#<issue>) - <description>
+<type>(#<issue>)[!] - <description>
+
+[corps facultatif : le pourquoi du changement]
+
+[pied facultatif : BREAKING CHANGE: …, Refs #…]
 ```
 
-Par exemple : `infra(#7) - implement deploy and rollback workflow`.
+Par exemple : `infra(#7) - implement deploy and rollback workflow` ou `feature(#12) - Add projects page`.
+
+| Type          | Usage                                                                        |
+| ------------- | ---------------------------------------------------------------------------- |
+| `feature`     | Nouvelle fonctionnalité, nouvelle page ou nouveau contenu visible            |
+| `fix`         | Correction d'un bug, y compris d'un défaut d'accessibilité                   |
+| `docs`        | Documentation seule : README, CONTRIBUTING, ADR, commentaires                |
+| `style`       | Mise en forme du code sans effet sur le rendu (Prettier, ordre des imports…) |
+| `refactor`    | Restructuration du code sans changement de comportement ni de rendu          |
+| `perf`        | Amélioration des performances (poids des images, chargement…)                |
+| `test`        | Ajout ou modification de tests et de leur configuration (pa11y, Lighthouse…) |
+| `ci`          | Workflows GitHub Actions                                                     |
+| `infra`       | Outillage et configuration du projet ou du dépôt (lint, build, déploiement…) |
+| `maintenance` | Maintenance sans impact sur le site : dépendances, fichiers ignorés…         |
+| `revert`      | Annulation d'un commit précédent                                             |
+
+Un `!` après la portée (`feature(#24)! - …`) signale un changement qui casse l'existant, par exemple une URL publique qui change. Les PR sans issue (Dependabot, `Sync dev`) remplacent le numéro par un mot : `maintenance(deps): …`, `maintenance(sync) - …`.
+
+### Issues et pull requests
+
+Les issues passent par des formulaires (`.github/ISSUE_TEMPLATE/`) : **Bug**, **Amélioration** et **Problème d'accessibilité**. Les issues vierges sont désactivées (`config.yml`), pour que chaque issue arrive avec les informations nécessaires : page concernée, étapes pour reproduire, navigateur ou technologie d'assistance, critères d'acceptation. Chaque formulaire pose ses labels (`bug`, `enhancement`, `a11y`) ; la priorité et le domaine sont ajoutés au tri.
+
+Une PR ouverte vers le dépôt est pré-remplie avec `.github/pull_request_template.md` : description, ligne `Closes #` à compléter avec le numéro de l'issue, captures avant / après et checklist (lint, build, tests, accessibilité vérifiée au clavier, traductions, documentation). La ligne `Closes #<issue>` est nécessaire : elle lie la PR à l'issue, ferme l'issue à la fusion et permet au workflow `Project status` de déplacer la carte dans le GitHub Project.
+
+GitHub lit les formulaires d'issue et le template de PR sur la branche par défaut (`master`) : une modification de ces fichiers ne prend effet qu'une fois livrée dans `master`.
+
+`.github/CODEOWNERS` désigne les propriétaires du code : leur revue est demandée automatiquement sur chaque PR qui touche leurs fichiers. La revue d'un propriétaire n'est pas exigée par les rulesets (0 approbation requise), car l'auteur d'une PR ne peut pas l'approuver lui-même.
 
 Pour livrer une issue :
 
-1. Créer la branche depuis `dev` à jour : `git switch dev && git pull && git switch -c feat/12/page-projets`.
-2. Valider en local (voir ci-dessous), pousser, ouvrir la PR vers `dev` et lier l'issue.
+1. Créer la branche depuis `dev` à jour : `git checkout dev && git pull && git checkout -b feature/12/page-projets`.
+2. Valider en local (voir ci-dessous), pousser, ouvrir la PR vers `dev`, compléter le template et lier l'issue avec `Closes #<issue>`.
 3. Attendre que tous les checks de la CI passent et résoudre toutes les conversations.
 4. Fusionner en squash. La branche est supprimée automatiquement.
 
@@ -87,13 +117,13 @@ Chaque PR ouverte depuis une branche du dépôt est déployée sur le projet Clo
 
 ### Dependabot
 
-`.github/dependabot.yml` vérifie chaque lundi les dépendances `npm` et les actions GitHub (workflows et action composite `.github/actions/setup`). Les mises à jour mineures et correctifs sont regroupés en une PR par écosystème ; chaque version majeure a sa propre PR. Les PR visent `dev` et passent par la même CI que les autres ; leur titre (`chore(deps): …`, `chore(actions): …`) n'a pas de numéro d'issue.
+`.github/dependabot.yml` vérifie chaque lundi les dépendances `npm` et les actions GitHub (workflows et action composite `.github/actions/setup`). Les mises à jour mineures et correctifs sont regroupés en une PR par écosystème ; chaque version majeure a sa propre PR. Les PR visent `dev` et passent par la même CI que les autres ; leur titre (`maintenance(deps): …`, `maintenance(actions): …`) n'a pas de numéro d'issue.
 
 Les exécutions déclenchées par Dependabot n'ont pas accès aux secrets Actions : les jobs `Preview Cloudflare`, `Preview cleanup` et `Project status` sont ignorés pour elles.
 
 ### Report de master dans dev
 
-Le workflow `Sync dev` (`.github/workflows/sync-dev.yml`) tourne à chaque push sur `master`. Si `master` contient des changements absents de `dev` (un correctif de sécurité Dependabot fusionné dans `master`, par exemple), il pousse `master` sur la branche `sync/master-to-dev` et ouvre la PR `chore(sync) - Report de master dans dev` vers `dev`, ou met à jour celle déjà ouverte. Le merge `dev` → `master` d'une release n'apporte rien à `dev` : aucune PR n'est alors ouverte.
+Le workflow `Sync dev` (`.github/workflows/sync-dev.yml`) tourne à chaque push sur `master`. Si `master` contient des changements absents de `dev` (un correctif de sécurité Dependabot fusionné dans `master`, par exemple), il pousse `master` sur la branche `sync/master-to-dev` et ouvre la PR `maintenance(sync) - Report de master dans dev` vers `dev`, ou met à jour celle déjà ouverte. Le merge `dev` → `master` d'une release n'apporte rien à `dev` : aucune PR n'est alors ouverte.
 
 La PR est créée avec le secret `SYNC_TOKEN`, pour que le workflow `Tests` se déclenche dessus : une PR créée avec le `GITHUB_TOKEN` ne lance aucun workflow. L'auto-merge est activé sur la PR : elle est fusionnée dès que les checks requis passent, en **merge commit** et non en squash, pour que `master` devienne un ancêtre de `dev` et que ses commits n'apparaissent pas en double dans l'historique. C'est la seule PR vers `dev` qui n'est pas squashée. Si `dev` a avancé entre-temps, la règle « branches à jour » la bloque jusqu'à un clic sur _Update branch_.
 
