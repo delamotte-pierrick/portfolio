@@ -30,7 +30,7 @@ jobs:
         run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "portfolio-${TAG}.zip"
       - name: Décompression dans dist
         run: unzip -q "portfolio-${TAG}.zip" -d dist
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 

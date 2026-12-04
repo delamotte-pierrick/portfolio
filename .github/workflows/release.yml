@@ -31,7 +31,7 @@ jobs:
         run: cd dist && zip -r "../portfolio-${TAG}.zip" .
       - name: Ajout du zip à la release
         run: gh release upload "$TAG" "portfolio-${TAG}.zip" --clobber
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
