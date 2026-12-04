@@ -1,0 +1,5 @@
+/* Point d'entrée : lightningcss regroupe les @import dans dist/assets/main.css. */
+@import url("tokens.css");
+@import url("base.css");
+@import url("components/layout.css");
+@import url("components/header.css");

@@ -1,0 +1,78 @@
+name: Sync dev
+
+# À chaque push sur master (merge de dev, correctif de sécurité Dependabot…),
+# ouvre ou met à jour une PR qui reporte master dans dev.
+#   - La PR part d'une branche sync/master-to-dev, pas de master : dev exige des
+#     branches à jour, et master n'accepte pas qu'on y pousse dev.
+#   - Rien n'est ouvert si master n'apporte aucun changement à dev (cas du merge
+#     dev -> master d'une release), même si les historiques divergent après un squash.
+#   - La PR est créée avec SYNC_TOKEN : une PR créée avec GITHUB_TOKEN ne
+#     déclencherait pas le workflow Tests, et ses checks requis resteraient en attente.
+#     SYNC_TOKEN est un PAT fine-grained limité à ce dépôt : Contents, Pull requests et
+#     Workflows en lecture/écriture (Workflows, sinon le push est refusé dès qu'un
+#     commit de master modifie .github/workflows/).
+#   - L'auto-merge (merge commit) fusionne la PR dès que les checks requis passent :
+#     nécessite « Allow auto-merge » dans Settings -> General et la méthode Merge
+#     autorisée sur dev dans le ruleset.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-dev
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: PR master -> dev
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      SYNC_BRANCH: sync/master-to-dev
+      TITLE: chore(sync) - Report de master dans dev
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Changements de master absents de dev ?
+        id: diff
+        run: |
+          # Fusion à blanc de master dans dev : si l'arbre obtenu est celui de dev, il n'y a rien à reporter.
+          if merged=$(git merge-tree --write-tree origin/dev origin/master) \
+            && [ "$merged" = "$(git rev-parse 'origin/dev^{tree}')" ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            echo "dev contient déjà tout master : rien à faire."
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Branche et PR de synchronisation
+        if: steps.diff.outputs.needed == 'true'
+        run: |
+          set -euo pipefail
+          pr=$(gh pr list --head "$SYNC_BRANCH" --base dev --state open --json number --jq '.[0].number // empty')
+
+          if [ -z "$pr" ]; then
+            # Pas de PR ouverte : la branche repart de master.
+            git push --force origin "origin/master:refs/heads/${SYNC_BRANCH}"
+            gh pr create --base dev --head "$SYNC_BRANCH" \
+              --title "$TITLE" \
+              --body "Report automatique des changements de \`master\` dans \`dev\` (workflow \`Sync dev\`). Fusion automatique (merge commit) dès que les checks requis passent."
+            pr=$(gh pr view "$SYNC_BRANCH" --json number --jq .number)
+          else
+            # PR déjà ouverte : on y fusionne le nouveau master sans réécrire son historique.
+            gh api -X POST "repos/${GH_REPO}/merges" \
+              -f base="$SYNC_BRANCH" -f head=master \
+              -f commit_message="Merge master into ${SYNC_BRANCH}" > /dev/null || true
+            echo "PR #${pr} mise à jour."
+          fi
+
+          # Auto-merge dès que la CI requise est verte ; sans effet s'il est déjà activé.
+          # Merge commit (pas de squash) : master devient ancêtre de dev, sans commit en double.
+          gh pr merge "$pr" --auto --merge --subject "$TITLE"

@@ -1,0 +1,68 @@
+name: Bug
+description: Signaler un comportement incorrect du site (affichage, lien cassé, erreur…).
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de prendre le temps de signaler ce problème. Pour un problème d'accessibilité (clavier, lecteur d'écran, contraste…), utilisez plutôt le formulaire **Problème d'accessibilité**.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Ce qui ne fonctionne pas, en une ou deux phrases.
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Page concernée
+      description: URL de la page où le problème apparaît.
+      placeholder: https://portfolio.pierrick-delamotte.space/
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Aller sur la page…
+        2. Cliquer sur…
+        3. Constater que…
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportement attendu
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Comportement observé
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Navigateur et système
+      description: Navigateur et version, système d'exploitation, et taille d'écran si le problème est lié à l'affichage.
+      placeholder: Firefox 133, macOS 15, écran 1440 px
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Captures d'écran
+      description: Glissez-déposez vos captures ici. Décrivez aussi leur contenu en texte, pour qu'il reste lisible sans l'image.
+    validations:
+      required: false

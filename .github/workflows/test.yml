@@ -1,0 +1,117 @@
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Formatage (Prettier)
+        run: npm run format:check
+      - name: CSS (Stylelint)
+        if: ${{ !cancelled() }}
+        run: npm run lint:css
+      - name: TS / Astro (ESLint)
+        if: ${{ !cancelled() }}
+        run: npm run lint:ts
+      - name: Markdown (markdownlint)
+        if: ${{ !cancelled() }}
+        run: npm run lint:md
+      - name: Types et traductions (astro check)
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: HTML généré (html-validate)
+        if: ${{ !cancelled() }}
+        run: npm run lint:html
+
+  w3c:
+    name: W3C (HTML + CSS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+        with:
+          build: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm run validate
+
+  rgaa:
+    name: RGAA (axe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+        with:
+          build: true
+      - name: Serveur local
+        run: |
+          npm run serve &
+          npx wait-on -t 60000 http-get://localhost:8080
+      - run: npm run rgaa
+
+  lighthouse:
+    name: Lighthouse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+        with:
+          build: true
+      - run: npm run lighthouse
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  preview:
+    name: Preview Cloudflare
+    # Les secrets ne sont pas exposés aux PR venant d'un fork ni à celles de Dependabot : on saute le job.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+        with:
+          build: true
+      - name: Déploiement Cloudflare Pages (preview)
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Toujours une branche pr-N : jamais la branche de production du projet.
+          command: pages deploy dist --project-name=portfolio-delamotte-pierrick --branch=pr-${{ github.event.number }} --commit-hash=${{ github.event.pull_request.head.sha }}
+      - name: Commentaire sur la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          ALIAS_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          body="🔎 **Preview Cloudflare** : ${ALIAS_URL:-$DEPLOY_URL}
+
+          Déploiement de ce commit : ${DEPLOY_URL} (\`${SHA::7}\`)"
+          gh pr comment "$PR" --edit-last --create-if-none --body "$body"

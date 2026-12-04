@@ -1,0 +1,151 @@
+# Synchronise la colonne Status du GitHub Project (users/delamotte-pierrick/projects/2)
+# avec l'état des PR liées aux issues :
+#   - PR ouverte avec commentaires de review non résolus, changements demandés
+#     ou CI en échec            -> Ready
+#   - PR ouverte sans problème  -> In review
+#     (ces deux règles ne touchent qu'aux cartes déjà en In review ou Ready)
+#   - PR fusionnée              -> Test  (validation manuelle avant Done)
+#   - PR fermée sans fusion     -> Ready
+# Le workflow intégré « Item closed » envoie l'issue en Done quand elle se ferme ;
+# à la fusion, cette action passe juste après et la remet en Test.
+#
+# Prérequis : un secret PROJECT_TOKEN (PAT classique avec le scope `project`,
+# ou fine-grained avec Projects: read/write + Pull requests/Issues: read sur ce repo).
+name: Project status
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, edited, closed]
+  pull_request_review:
+    types: [submitted, dismissed]
+  pull_request_review_comment:
+    types: [created]
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+  # Résoudre un fil de discussion ne déclenche aucun événement : on repasse
+  # régulièrement sur les PR ouvertes pour les remettre en In review.
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: project-status
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Les exécutions déclenchées par Dependabot n'ont pas accès à PROJECT_TOKEN, et ses PR ne sont liées à aucune issue.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          PROJECT_OWNER: delamotte-pierrick
+          PROJECT_NUMBER: "2"
+          READY: Ready
+          IN_REVIEW: In review
+          TEST: Test
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            const env = process.env;
+
+            // Champs du projet
+            const proj = (await github.graphql(`
+              query($login: String!, $number: Int!) {
+                user(login: $login) {
+                  projectV2(number: $number) {
+                    id
+                    field(name: "Status") {
+                      ... on ProjectV2SingleSelectField { id options { id name } }
+                    }
+                  }
+                }
+              }`, { login: env.PROJECT_OWNER, number: Number(env.PROJECT_NUMBER) })).user.projectV2;
+            const opt = name => proj.field.options.find(o => o.name === name)?.id;
+            const readyId = opt(env.READY), reviewId = opt(env.IN_REVIEW), testId = opt(env.TEST);
+            if (!readyId || !reviewId || !testId) throw new Error(`Options "${env.READY}" / "${env.IN_REVIEW}" / "${env.TEST}" introuvables`);
+
+            const setStatus = async (item, optionId) => github.graphql(`
+              mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) {
+                updateProjectV2ItemFieldValue(input: {
+                  projectId: $p, itemId: $i, fieldId: $f,
+                  value: { singleSelectOptionId: $o }
+                }) { projectV2Item { id } }
+              }`, { p: proj.id, i: item.id, f: proj.field.id, o: optionId });
+
+            // PR à examiner
+            let numbers = [];
+            const ev = context.payload;
+            if (ev.pull_request) numbers = [ev.pull_request.number];
+            else if (ev.workflow_run) numbers = ev.workflow_run.pull_requests.map(p => p.number);
+            else {
+              const prs = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+              numbers = prs.map(p => p.number);
+            }
+
+            const itemFields = `
+              id
+              project { id }
+              fieldValueByName(name: "Status") {
+                ... on ProjectV2ItemFieldSingleSelectValue { name }
+              }`;
+
+            for (const number of numbers) {
+              const pr = (await github.graphql(`
+                query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) {
+                      state
+                      merged
+                      reviewDecision
+                      reviewThreads(first: 100) { nodes { isResolved } }
+                      commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+                      projectItems(first: 20) { nodes { ${itemFields} } }
+                      closingIssuesReferences(first: 20) {
+                        nodes { projectItems(first: 20) { nodes { ${itemFields} } } }
+                      }
+                    }
+                  }
+                }`, { owner, repo, number })).repository.pullRequest;
+
+              const issueItems = pr.closingIssuesReferences.nodes
+                .flatMap(i => i.projectItems.nodes)
+                .filter(i => i.project.id === proj.id);
+
+              // PR fermée : fusionnée -> Test, abandonnée -> Ready (issues liées uniquement)
+              if (pr.state !== 'OPEN') {
+                if (context.eventName !== 'pull_request' || ev.action !== 'closed') continue;
+                const [name, id] = pr.merged ? [env.TEST, testId] : [env.READY, readyId];
+                for (const item of issueItems) {
+                  await setStatus(item, id);
+                  core.info(`#${number} ${pr.merged ? 'fusionnée' : 'fermée'}: ${item.id} -> ${name}`);
+                }
+                continue;
+              }
+
+              const unresolved = pr.reviewThreads.nodes.some(t => !t.isResolved);
+              const changesRequested = pr.reviewDecision === 'CHANGES_REQUESTED';
+              const ci = pr.commits.nodes[0]?.commit.statusCheckRollup?.state;
+              const ciBroken = ci === 'FAILURE' || ci === 'ERROR';
+              const needsWork = unresolved || changesRequested || ciBroken;
+              const target = needsWork ? env.READY : env.IN_REVIEW;
+              const targetId = needsWork ? readyId : reviewId;
+
+              core.info(`#${number}: unresolved=${unresolved} changesRequested=${changesRequested} ci=${ci} -> ${target}`);
+
+              const items = [
+                ...pr.projectItems.nodes.filter(i => i.project.id === proj.id),
+                ...issueItems,
+              ];
+
+              for (const item of items) {
+                const current = item.fieldValueByName?.name;
+                if (current !== env.READY && current !== env.IN_REVIEW) continue;
+                if (current === target) continue;
+                await setStatus(item, targetId);
+                core.info(`  ${item.id}: ${current} -> ${target}`);
+              }
+            }

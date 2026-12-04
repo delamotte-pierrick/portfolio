@@ -1,0 +1,8 @@
+{
+  "config": {
+    "default": true,
+    // Pas de limite de longueur de ligne : les paragraphes tiennent sur une ligne
+    "MD013": false,
+  },
+  "ignores": ["node_modules/**", "dist/**", ".astro/**", ".lighthouseci/**"],
+}

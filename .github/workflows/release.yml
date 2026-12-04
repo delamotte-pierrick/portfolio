@@ -1,0 +1,47 @@
+name: Release
+
+# Déclenché quand une release est publiée à la main sur GitHub.
+# Aucun déploiement sur push master.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build + archive
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+        with:
+          build: true
+      - name: Zip de dist
+        run: cd dist && zip -r "../portfolio-${TAG}.zip" .
+      - name: Ajout du zip à la release
+        run: gh release upload "$TAG" "portfolio-${TAG}.zip" --clobber
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: Déploiement Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
