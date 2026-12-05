@@ -1,0 +1,16 @@
+# Catégories des notes générées par « Generate release notes » (issue #26).
+# Les labels sont posés automatiquement par le workflow « Titre de PR ».
+changelog:
+  categories:
+    - title: ⚠️ Changements cassants
+      labels: [breaking]
+    - title: Nouveautés
+      labels: ["type: feature"]
+    - title: Corrections
+      labels: ["type: fix"]
+    - title: Documentation
+      labels: ["type: docs"]
+    - title: Maintenance
+      labels: ["type: maintenance"]
+    - title: Autres changements
+      labels: ["*"]

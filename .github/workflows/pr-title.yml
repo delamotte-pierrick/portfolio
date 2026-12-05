@@ -1,0 +1,59 @@
+name: Titre de PR
+
+# Vérifie que le titre de la PR suit la convention du CONTRIBUTING (il devient le commit squashé)
+# et pose le label de type utilisé pour classer les notes de release (.github/release.yml).
+# pull_request_target : le workflow a le droit d'écrire les labels, y compris sur les PR de
+# Dependabot. Il ne lit que le titre : ne jamais y récupérer le code de la PR.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: Titre et label
+    # Les PR de release dev → master n'ont pas de type : elles regroupent des PR déjà étiquetées.
+    if: github.event.pull_request.base.ref != 'master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        with:
+          script: |
+            const title = process.env.TITLE;
+            // <type>(#<issue>)[!] - <description>, ou <type>(<mot>)[!] - / : <description> pour les PR sans issue
+            const match = title.match(
+              /^(feature|fix|docs|style|refactor|perf|test|ci|infra|maintenance|revert)(?:\(#\d+\)(!)? - |\([a-z-]+\)(!)?(?: - |: ))\S/,
+            );
+            if (!match) {
+              core.setFailed(
+                `Titre non conforme : « ${title} ». Format attendu : <type>(#<issue>) - <description> (voir CONTRIBUTING.md).`,
+              );
+              return;
+            }
+
+            const [, type, breakingIssue, breakingWord] = match;
+            const breaking = breakingIssue || breakingWord;
+            const typeLabel = ["feature", "fix", "docs"].includes(type) ? `type: ${type}` : "type: maintenance";
+            const wanted = new Set([typeLabel]);
+            if (breaking) wanted.add("breaking");
+
+            const managed = ["type: feature", "type: fix", "type: docs", "type: maintenance", "breaking"];
+            const issue = { ...context.repo, issue_number: context.payload.pull_request.number };
+            const current = context.payload.pull_request.labels.map((label) => label.name);
+
+            for (const name of current) {
+              if (managed.includes(name) && !wanted.has(name)) {
+                await github.rest.issues.removeLabel({ ...issue, name });
+              }
+            }
+            const missing = [...wanted].filter((name) => !current.includes(name));
+            if (missing.length) await github.rest.issues.addLabels({ ...issue, labels: missing });
+            core.info(`Labels : ${[...wanted].join(", ")}`);

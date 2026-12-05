@@ -33,7 +33,7 @@ jobs:
       GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
       GH_REPO: ${{ github.repository }}
       SYNC_BRANCH: sync/master-to-dev
-      TITLE: chore(sync) - Report de master dans dev
+      TITLE: maintenance(sync) - Report de master dans dev
     steps:
       - uses: actions/checkout@v5
         with:

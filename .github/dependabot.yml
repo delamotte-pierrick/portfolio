@@ -13,8 +13,8 @@ updates:
       timezone: Europe/Paris
     open-pull-requests-limit: 5
     commit-message:
-      prefix: chore(deps)
-      prefix-development: chore(deps-dev)
+      prefix: maintenance(deps)
+      prefix-development: maintenance(deps-dev)
     groups:
       # Mineures et correctifs regroupés en une seule PR ; les majeures restent séparées.
       npm-minor-patch:
@@ -30,7 +30,7 @@ updates:
       time: "06:00"
       timezone: Europe/Paris
     commit-message:
-      prefix: chore(actions)
+      prefix: maintenance(actions)
     groups:
       actions-minor-patch:
         update-types: [minor, patch]
