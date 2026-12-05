@@ -143,9 +143,10 @@ Exemples : `2026.1.0`, puis `2026.1.1` pour un correctif, puis `2026.2.0`. Le ta
 
 ### Publier une release
 
-1. Vérifier que `master` contient ce qu'on veut livrer (PR `dev` → `master` fusionnée).
-2. Sur GitHub, **Releases → Draft a new release** : créer le tag (par exemple `2026.1.0`) sur `master`, rédiger les notes (le bouton _Generate release notes_ liste les PR), puis **Publish release**.
-3. Le workflow `Release` construit le site, joint l'archive `portfolio-<tag>.zip` à la release, puis déploie `dist/` sur GitHub Pages. Le suivi se fait dans l'onglet Actions.
+1. Faire la recette sur la preview de la PR `dev` → `master`, avant de la fusionner : comparer le site à la maquette en desktop, tablette et mobile, dans les deux thèmes et les deux langues, puis vérifier ce que la maquette ne montre pas (largeurs intermédiaires, contenu réel, navigation au clavier et au lecteur d'écran, zoom à 200 %, vitesse). Chaque écart est corrigé ou accepté explicitement. La recette est obligatoire : pas de release sans elle.
+2. Vérifier que `master` contient ce qu'on veut livrer (PR `dev` → `master` fusionnée).
+3. Sur GitHub, **Releases → Draft a new release** : créer le tag (par exemple `2026.1.0`) sur `master`, rédiger les notes (le bouton _Generate release notes_ liste les PR), puis **Publish release**.
+4. Le workflow `Release` construit le site, joint l'archive `portfolio-<tag>.zip` à la release, puis déploie `dist/` sur GitHub Pages. Le suivi se fait dans l'onglet Actions.
 
 L'archive jointe est ce qui permet le rollback : ne pas la supprimer de la release.
 
