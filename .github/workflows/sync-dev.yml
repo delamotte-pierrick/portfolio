@@ -35,7 +35,7 @@ jobs:
       SYNC_BRANCH: sync/master-to-dev
       TITLE: maintenance(sync) - Report de master dans dev
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{ secrets.SYNC_TOKEN }}
