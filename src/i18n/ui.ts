@@ -13,29 +13,20 @@ export type Lang = keyof typeof languages;
 export const defaultLang: Lang = "fr";
 
 export const fr = {
-  "meta.title": "Pierrick Delamotte · Développeur web",
+  "meta.title": "Pierrick Delamotte · Site en maintenance",
   "meta.description":
-    "Portfolio de Pierrick Delamotte, développeur web : parcours, compétences et projets.",
-  "nav.skip": "Aller au contenu",
-  "nav.label": "Navigation principale",
-  "home.hero.tagline": "Développeur web",
-  "home.about.title": "À propos",
-  "home.about.text": "Ce site est en cours de refonte.",
-  "footer.copyright": "© Pierrick Delamotte",
+    "Le portfolio de Pierrick Delamotte est en cours de refonte.",
+  "maintenance.title": "Site en maintenance",
+  "maintenance.text": "Le portfolio est en cours de refonte. Revenez bientôt !",
 } as const;
 
 export type TranslationKey = keyof typeof fr;
 
 export const en = {
-  "meta.title": "Pierrick Delamotte · Web developer",
-  "meta.description":
-    "Portfolio of Pierrick Delamotte, web developer: background, skills and projects.",
-  "nav.skip": "Skip to content",
-  "nav.label": "Main navigation",
-  "home.hero.tagline": "Web developer",
-  "home.about.title": "About",
-  "home.about.text": "This website is being redesigned.",
-  "footer.copyright": "© Pierrick Delamotte",
+  "meta.title": "Pierrick Delamotte · Under maintenance",
+  "meta.description": "Pierrick Delamotte's portfolio is being redesigned.",
+  "maintenance.title": "Under maintenance",
+  "maintenance.text": "The portfolio is being redesigned. Come back soon!",
 } satisfies Record<TranslationKey, string>;
 
 export const ui: Record<Lang, Record<TranslationKey, string>> = { fr, en };
