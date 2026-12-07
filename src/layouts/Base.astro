@@ -1,7 +1,5 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
-import Footer from "../components/Footer.astro";
-import Header from "../components/Header.astro";
 import { defaultLang } from "../i18n/ui";
 import { getLang, locales, pathWithoutLocale } from "../i18n/utils";
 import "../styles/main.css";
@@ -35,10 +33,8 @@ const absoluteUrl = (locale: string) =>
     />
   </head>
   <body>
-    <Header />
-    <main id="contenu">
+    <main>
       <slot />
     </main>
-    <Footer />
   </body>
 </html>

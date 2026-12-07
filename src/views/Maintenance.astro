@@ -1,0 +1,15 @@
+---
+/**
+ * Page « site en maintenance », affichée pendant la refonte.
+ * Rendu par src/pages/index.astro (fr) et src/pages/en/index.astro (en).
+ */
+import Base from "../layouts/Base.astro";
+import { getLang, useTranslations } from "../i18n/utils";
+
+const t = useTranslations(getLang(Astro.currentLocale));
+---
+
+<Base title={t("meta.title")} description={t("meta.description")}>
+  <h1>{t("maintenance.title")}</h1>
+  <p>{t("maintenance.text")}</p>
+</Base>

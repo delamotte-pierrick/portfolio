@@ -25,6 +25,10 @@ Closes #
 - [ ] Le site a été construit (`npm run build`) et vérifié avec `npm run preview`
 - [ ] Les tests passent en local si le changement les concerne (`npm run validate`, `npm run rgaa`, `npm run lighthouse`)
 - [ ] Accessibilité vérifiée au clavier : tout est atteignable avec Tab / Maj+Tab, le focus est visible, l'ordre est logique, rien ne bloque le focus
+- [ ] Accessibilité vérifiée au lecteur d'écran (NVDA ou VoiceOver) : les éléments interactifs sont annoncés avec leur rôle et leur état
+- [ ] Rendu vérifié en desktop (1 440 px), tablette (768 px) et mobile (390 px), y compris aux largeurs intermédiaires, en thème clair et sombre
+- [ ] Zoom du texte à 200 % sans perte de contenu ni défilement horizontal
+- [ ] Les interactions ajoutées (menu, slider, bouton…) ont leurs tests automatiques
 - [ ] Les textes sont traduits en `fr` et en `en` (`src/i18n/ui.ts`)
 - [ ] Les captures avant / après sont jointes (changement visible)
 - [ ] La documentation (README, CONTRIBUTING, ADR) est à jour si nécessaire

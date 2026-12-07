@@ -102,4 +102,4 @@ Aucun audit RGAA complet n'a encore été réalisé, le site n'a donc pas d'éta
 
 ## Licence
 
-Le code source et le contenu du site (textes, photos et images de `public/img/` et `public/ressource/`, logo) sont © Pierrick Delamotte, tous droits réservés : voir [LICENSE](LICENSE). Le dépôt est public pour être consulté et servir d'exemple, mais aucune licence de réutilisation n'est accordée. Toute reproduction ou réutilisation, même partielle, demande une autorisation écrite.
+Le code source et le contenu du site (textes, photos et images de `public/`, logo) sont © Pierrick Delamotte, tous droits réservés : voir [LICENSE](LICENSE). Le dépôt est public pour être consulté et servir d'exemple, mais aucune licence de réutilisation n'est accordée. Toute reproduction ou réutilisation, même partielle, demande une autorisation écrite.

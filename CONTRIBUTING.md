@@ -46,6 +46,8 @@ Par exemple : `infra(#7) - implement deploy and rollback workflow` ou `feature(#
 
 Un `!` après la portée (`feature(#24)! - …`) signale un changement qui casse l'existant, par exemple une URL publique qui change. Les PR sans issue (Dependabot, `Sync dev`) remplacent le numéro par un mot : `maintenance(deps): …`, `maintenance(sync) - …`.
 
+Le workflow `Titre de PR` (`.github/workflows/pr-title.yml`) vérifie ce format sur chaque PR vers `dev` et pose un label de type, utilisé pour classer les notes de release : `type: feature`, `type: fix`, `type: docs`, ou `type: maintenance` pour tous les autres types, plus `breaking` si le titre porte un `!`. Corriger le titre suffit : le label suit.
+
 ### Issues et pull requests
 
 Les issues passent par des formulaires (`.github/ISSUE_TEMPLATE/`) : **Bug**, **Amélioration** et **Problème d'accessibilité**. Les issues vierges sont désactivées (`config.yml`), pour que chaque issue arrive avec les informations nécessaires : page concernée, étapes pour reproduire, navigateur ou technologie d'assistance, critères d'acceptation. Chaque formulaire pose ses labels (`bug`, `enhancement`, `a11y`) ; la priorité et le domaine sont ajoutés au tri.
@@ -108,6 +110,7 @@ Le workflow `Tests` (`.github/workflows/test.yml`) tourne sur chaque pull reques
 | RGAA (axe)         | `npm run rgaa` sur le build servi en local                                                             |
 | Lighthouse         | `npm run lighthouse`, rapports publiés en artefact `lighthouse-reports`                                |
 | Preview Cloudflare | Déploie le build en preview et commente la PR avec son lien                                            |
+| Titre et label     | Workflow `Titre de PR` : format du titre et label de type (PR vers `dev` uniquement)                   |
 
 ### Previews Cloudflare
 
@@ -143,9 +146,10 @@ Exemples : `2026.1.0`, puis `2026.1.1` pour un correctif, puis `2026.2.0`. Le ta
 
 ### Publier une release
 
-1. Vérifier que `master` contient ce qu'on veut livrer (PR `dev` → `master` fusionnée).
-2. Sur GitHub, **Releases → Draft a new release** : créer le tag (par exemple `2026.1.0`) sur `master`, rédiger les notes (le bouton _Generate release notes_ liste les PR), puis **Publish release**.
-3. Le workflow `Release` construit le site, joint l'archive `portfolio-<tag>.zip` à la release, puis déploie `dist/` sur GitHub Pages. Le suivi se fait dans l'onglet Actions.
+1. Faire la recette sur la preview de la PR `dev` → `master`, avant de la fusionner : comparer le site à la maquette en desktop, tablette et mobile, dans les deux thèmes et les deux langues, puis vérifier ce que la maquette ne montre pas (largeurs intermédiaires, contenu réel, navigation au clavier et au lecteur d'écran, zoom à 200 %, vitesse). Chaque écart est corrigé ou accepté explicitement. La recette est obligatoire : pas de release sans elle.
+2. Vérifier que `master` contient ce qu'on veut livrer (PR `dev` → `master` fusionnée).
+3. Sur GitHub, **Releases → Draft a new release** : créer le tag (par exemple `2026.1.0`) sur `master`, générer les notes avec le bouton _Generate release notes_ (les PR sont classées par label de type selon `.github/release.yml`) et les relire, puis **Publish release**.
+4. Le workflow `Release` construit le site, joint l'archive `portfolio-<tag>.zip` à la release, puis déploie `dist/` sur GitHub Pages. Le suivi se fait dans l'onglet Actions.
 
 L'archive jointe est ce qui permet le rollback : ne pas la supprimer de la release.
 
@@ -187,7 +191,7 @@ Ces réglages sont faits dans l'interface de GitHub et ne sont pas versionnés :
 
 (\*) _Merge_ est réservé à la PR `master` → `dev` du workflow `Sync dev` ; toute autre PR vers `dev` se fusionne en squash. Le ruleset ne peut pas l'imposer : c'est une convention.
 
-Les status checks requis sont les jobs du workflow `Tests` : `Lint`, `W3C (HTML + CSS)`, `RGAA (axe)` et `Lighthouse`. La liste est à compléter quand un nouveau job de CI est ajouté (vérification des liens, par exemple). Le job `Preview Cloudflare` n'en fait pas partie, car il est ignoré sur les PR de fork.
+Les status checks requis sont les jobs du workflow `Tests` : `Lint`, `W3C (HTML + CSS)`, `RGAA (axe)` et `Lighthouse`, ainsi que `Titre et label` du workflow `Titre de PR`. La liste est à compléter quand un nouveau job de CI est ajouté (vérification des liens, par exemple). Le job `Preview Cloudflare` n'en fait pas partie, car il est ignoré sur les PR de fork.
 
 Un ruleset s'applique à tous, administrateur compris, contrairement à l'ancienne _branch protection_ qu'un administrateur pouvait contourner par défaut. Il peut aussi cibler plusieurs branches par motif et être exporté en JSON.
 
