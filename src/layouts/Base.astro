@@ -26,6 +26,39 @@ const absoluteUrl = (locale: string) =>
     {locales.map((locale) => (
       <link rel="alternate" hreflang={locale} href={absoluteUrl(locale)} />
     ))}
+
+    <script is:inline>
+      // Theme reader
+      const root = document.documentElement;
+      try {
+        const theme = localStorage.getItem("theme");
+
+        if (["light", "dark"].includes(theme)) {
+          root.dataset.theme = theme;
+        }
+      } catch (e) {
+        if (!(e instanceof DOMException && "SecurityError" === e.name)) {
+          throw e;
+        }
+
+        console.warn("No access to localStorage due to disabled cookies");
+      }
+    </script>
+
+    <link
+      crossorigin="anonymous"
+      rel="preload"
+      href="/fonts/inter/inter_variable.ttf"
+      as="font"
+      type="font/ttf"
+    />
+    <link
+      crossorigin="anonymous"
+      rel="preload"
+      href="/fonts/ibm_plex_mono/ibm_plex_mono_regular.ttf"
+      as="font"
+      type="font/ttf"
+    />
     <link
       rel="alternate"
       hreflang="x-default"
